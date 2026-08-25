@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>비열 비교하기 가상 실험실 (중1 과학)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #f8fafc;
+        }
+        .liquid-water { background: linear-gradient(180deg, rgba(56, 189, 248, 0.4) 0%, rgba(14, 165, 233, 0.7) 100%); }
+        .liquid-oil { background: linear-gradient(180deg, rgba(253, 224, 71, 0.4) 0%, rgba(234, 179, 8, 0.7) 100%); }
+        .liquid-ethanol { background: linear-gradient(180deg, rgba(224, 231, 255, 0.4) 0%, rgba(165, 180, 252, 0.7) 100%); }
+        .liquid-milk { background: linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0%, rgba(241, 245, 249, 0.95) 100%); }
+        .liquid-sand { background: linear-gradient(180deg, rgba(217, 119, 6, 0.5) 0%, rgba(180, 83, 9, 0.8) 100%); }
+        .liquid-glycerin { background: linear-gradient(180deg, rgba(167, 243, 208, 0.4) 0%, rgba(52, 211, 153, 0.7) 100%); }
+
+        .heater-glowing {
+            animation: pulse-glow 1.0s infinite alternate;
+        }
+        @keyframes pulse-glow {
+            from { filter: drop-shadow(0 0 2px #ef4444); opacity: 0.7; }
+            to { filter: drop-shadow(0 0 12px #f97316); opacity: 1; }
+        }
+        .bubble {
+            position: absolute;
+            background-color: rgba(255, 255, 255, 0.6);
+            border-radius: 50%;
+            animation: rise 1.8s infinite ease-in;
+        }
+        @keyframes rise {
+            0% { transform: translateY(0) scale(0.5); opacity: 0; }
+            50% { opacity: 0.8; }
+            100% { transform: translateY(-50px) scale(1.2); opacity: 0; }
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col justify-between">
+
+    <header class="bg-indigo-700 text-white shadow-lg sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 py-3 sm:px-6 lg:px-8 flex flex-wrap justify-between items-center gap-2">
+            <div class="flex items-center space-x-3">
+                <div class="p-2 bg-indigo-600 rounded-lg shadow-inner">
+                    <i class="fa-solid fa-vial-circle-check text-2xl text-amber-300"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold tracking-tight">비열 비교하기 가상 실험실</h1>
+                    <p class="text-xs text-indigo-200">중학교 1학년 과학 - 열과 우리 생활</p>
+                </div>
+            </div>
+            <div class="mt-2 sm:mt-0 flex gap-2 items-center">
+                <button onclick="openSafetyModal()" id="btn-safety-header" class="px-3 py-2 bg-amber-500 hover:bg-amber-600 text-slate-900 font-extrabold text-xs sm:text-sm rounded-lg shadow transition flex items-center gap-1.5 animate-bounce">
+                    <i class="fa-solid fa-shield-halved"></i> <span>안전 수칙 확인 [필수]</span>
+                </button>
+                <button onclick="toggleModal('precaution-modal')" class="px-3 py-2 bg-indigo-600 hover:bg-indigo-500 text-xs sm:text-sm font-semibold rounded-lg transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-clipboard-check"></i> 주의사항
+                </button>
+            </div>
+        </div>
+
+        <!-- Mode Selection Tabs -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex border-t border-indigo-600/60 bg-indigo-800/50">
+            <button id="tab-basic" onclick="switchTab('basic')" class="py-2.5 px-5 font-bold text-xs sm:text-sm border-b-4 border-amber-400 text-amber-300 flex items-center gap-2 transition">
+                <i class="fa-solid fa-flask"></i> 1. 기본 실험 (물 vs 식용유)
+            </button>
+            <button id="tab-inquiry" onclick="switchTab('inquiry')" class="py-2.5 px-5 font-semibold text-xs sm:text-sm border-b-4 border-transparent text-indigo-200 hover:text-white flex items-center gap-2 transition">
+                <i class="fa-solid fa-atom"></i> 2. 자율 탐구 (다양한 물질 비교)
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto w-full px-4 py-4 flex flex-col gap-5 flex-grow">
+
+        <!-- Setup Wizard Card -->
+        <div class="bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden">
+            <div class="bg-slate-100 border-b border-slate-200 p-3 flex justify-between items-center flex-wrap gap-2">
+                <div id="setup-step-title" class="font-bold text-indigo-900 text-sm flex items-center gap-2">
+                    <span id="step-badge-num" class="bg-indigo-600 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs">1</span>
+                    <span id="step-badge-text">1단계: 실험실 안전 수칙 확인하기</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span id="safety-status-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-red-100 text-red-700 border border-red-300">
+                        <i class="fa-solid fa-lock"></i> 안전수칙 미확인
+                    </span>
+                    <span id="setup-status-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-200 text-slate-700">
+                        세팅 미완료
+                    </span>
+                </div>
+            </div>
+
+            <!-- Wizard Panels Container -->
+            <div class="p-4 bg-indigo-50/40">
+                <!-- Step 1 Panel: Safety Confirmation Required -->
+                <div id="step-panel-1" class="flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <div class="text-xs sm:text-sm text-slate-700">
+                        <p class="font-bold text-red-600 flex items-center gap-1.5 text-base">
+                            <i class="fa-solid fa-triangle-exclamation"></i> 안전한 가열 실험을 위해 먼저 안전 수칙을 확인해야 합니다!
+                        </p>
+                        <p class="text-slate-500 mt-1">우측 버튼을 클릭하여 실험실 안전 행동 지침을 확인하고 서명해 주세요.</p>
+                    </div>
+                    <button onclick="openSafetyModal()" class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold rounded-lg shadow text-xs sm:text-sm whitespace-nowrap flex items-center gap-1.5">
+                        <i class="fa-solid fa-shield-halved"></i> 안전 수칙 확인하기
+                    </button>
+                </div>
+
+                <!-- Step 2 Panel: Heater & Substance Selection -->
+                <div id="step-panel-2" class="hidden flex-col gap-3">
+                    <div class="text-xs sm:text-sm font-semibold text-slate-800 flex justify-between items-center">
+                        <span>2단계: 가열원의 세기<span id="substance-step-desc"> 및 물질</span>를 설정하세요. (질량 100g 동일)</span>
+                    </div>
+
+                    <!-- Mode Specific Controls -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                        <!-- Heater Power Selection (Always active) -->
+                        <div class="bg-white p-2.5 rounded-lg border border-slate-200 shadow-sm flex flex-col gap-1">
+                            <label class="font-bold text-indigo-800 flex items-center gap-1"><i class="fa-solid fa-fire-burner text-indigo-600"></i> 가열원(전기 가열기) 세기</label>
+                            <select id="select-heater-power" onchange="changeHeaterPower(this.value)" class="p-1.5 border border-slate-300 rounded font-medium bg-slate-50 text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none">
+                                <option value="100">약한 가열기 (100W)</option>
+                                <option value="200" selected>표준 가열기 (200W)</option>
+                                <option value="400">강한 가열기 (400W)</option>
+                            </select>
+                        </div>
+
+                        <!-- Substance Select A (Only enabled in Autonomous Inquiry Mode) -->
+                        <div id="container-select-a" class="bg-white p-2.5 rounded-lg border border-slate-200 shadow-sm flex flex-col gap-1 opacity-60">
+                            <label class="font-bold text-cyan-800 flex items-center gap-1"><i class="fa-solid fa-flask text-cyan-600"></i> A 비커 물질 (고정: 물)</label>
+                            <select id="select-liquid-a" disabled onchange="changeSubstance('A', this.value)" class="p-1.5 border border-slate-300 rounded font-medium bg-slate-100 text-slate-700">
+                                <option value="water" selected>물 (100g)</option>
+                                <option value="milk">우유 (100g)</option>
+                                <option value="ethanol">에탄올 (100g)</option>
+                                <option value="glycerin">글리세린 (100g)</option>
+                                <option value="oil">식용유 (100g)</option>
+                                <option value="sand">마른 모래 (100g)</option>
+                            </select>
+                        </div>
+
+                        <!-- Substance Select B (Only enabled in Autonomous Inquiry Mode) -->
+                        <div id="container-select-b" class="bg-white p-2.5 rounded-lg border border-slate-200 shadow-sm flex flex-col gap-1 opacity-60">
+                            <label class="font-bold text-amber-800 flex items-center gap-1"><i class="fa-solid fa-flask text-amber-600"></i> B 비커 물질 (고정: 식용유)</label>
+                            <select id="select-liquid-b" disabled onchange="changeSubstance('B', this.value)" class="p-1.5 border border-slate-300 rounded font-medium bg-slate-100 text-slate-700">
+                                <option value="water">물 (100g)</option>
+                                <option value="milk">우유 (100g)</option>
+                                <option value="ethanol">에탄올 (100g)</option>
+                                <option value="glycerin">글리세린 (100g)</option>
+                                <option value="oil" selected>식용유 (100g)</option>
+                                <option value="sand">마른 모래 (100g)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end mt-1">
+                        <button onclick="completeStep2()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold text-xs shadow flex items-center gap-1">
+                            조건 선택 완료 <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Step 3 Panel: Sensor Depth Position Adjustment -->
+                <div id="step-panel-3" class="hidden flex-col sm:flex-row items-center justify-between gap-3">
+                    <div class="w-full sm:w-2/3 text-xs sm:text-sm">
+                        <span class="font-bold text-slate-800 flex items-center gap-1.5">
+                            <i class="fa-solid fa-ruler-vertical text-indigo-600"></i> 3단계: 온도 센서의 깊이(높이)를 조정하세요.
+                        </span>
+                        <p class="text-slate-500 text-xs mt-1">
+                            온도 센서의 끝부분이 <strong>액체의 중간 깊이에 위치</strong>하도록 슬라이더를 맞춰주세요. (바닥에 닿으면 유리 온도가 측정되어 오차가 생깁니다!)
+                        </p>
+                        <div class="flex items-center gap-3 mt-2 bg-white p-2 rounded border border-slate-200">
+                            <span class="text-xs font-semibold text-slate-600 whitespace-nowrap">센서 깊이:</span>
+                            <input type="range" id="sensor-depth-slider" min="0" max="100" value="50" oninput="updateSensorDepth(this.value)" class="w-full accent-indigo-600">
+                            <span id="sensor-depth-val-text" class="text-xs font-mono font-bold text-indigo-700 w-12">중간</span>
+                        </div>
+                    </div>
+                    <button onclick="completeStep3()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold text-xs shadow whitespace-nowrap flex items-center gap-1">
+                        센서 위치 고정 및 세팅 완료 <i class="fa-solid fa-check"></i>
+                    </button>
+                </div>
+
+                <!-- Step Ready Indicator -->
+                <div id="step-panel-ready" class="hidden justify-between items-center text-xs sm:text-sm">
+                    <div class="text-emerald-700 font-bold flex items-center gap-2">
+                        <i class="fa-solid fa-circle-check text-xl"></i>
+                        <span>모든 실험 준비가 완료되었습니다! 아래 '가열 시작' 버튼을 눌러 측정을 시작하세요.</span>
+                    </div>
+                    <button onclick="resetSetup()" class="text-xs text-slate-500 underline hover:text-slate-700 font-medium">
+                        세팅 다시하기
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-slate-900 rounded-xl shadow-lg border border-slate-700 overflow-hidden relative">
+            <!-- Top Controls and Clock -->
+            <div class="p-3 bg-slate-800/90 border-b border-slate-700 flex justify-between items-center text-xs text-slate-300">
+                <div class="font-mono flex items-center gap-2">
+                    <i class="fa-solid fa-stopwatch text-amber-400"></i>
+                    <span>측정 경과 시간:</span>
+                    <span id="timer-display" class="text-white text-base font-extrabold font-mono">00:00</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span>가열 속도:</span>
+                    <button onclick="setSpeed(1)" id="speed-1" class="px-2 py-0.5 rounded font-bold text-amber-400 bg-slate-700">1x</button>
+                    <button onclick="setSpeed(2)" id="speed-2" class="px-2 py-0.5 rounded font-bold text-slate-400 hover:text-white">2x</button>
+                    <button onclick="setSpeed(5)" id="speed-5" class="px-2 py-0.5 rounded font-bold text-slate-400 hover:text-white">5x</button>
+                </div>
+            </div>
+
+            <!-- Lab Table View Canvas -->
+            <div class="h-80 sm:h-96 w-full flex justify-around items-end pb-8 px-4 sm:px-12 select-none overflow-hidden relative bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
+                
+                <!-- Beaker A -->
+                <div class="flex flex-col items-center relative w-36 sm:w-44">
+                    <div class="bg-slate-800/95 text-emerald-400 font-mono text-center border-2 border-slate-600 rounded-lg px-2 py-1 mb-2 shadow-lg w-32">
+                        <div id="substance-a-display-title" class="text-[10px] text-slate-300 truncate font-semibold">물 온도</div>
+                        <div class="text-base font-extrabold"><span id="temp-a-display">20.0</span> ℃</div>
+                    </div>
+
+                    <!-- Beaker Glass Container -->
+                    <div class="relative w-full h-44 sm:h-52 border-x-4 border-b-4 border-slate-300/60 rounded-b-xl bg-slate-800/20 overflow-hidden flex flex-col justify-end">
+                        <div id="liquid-a-fill" class="liquid-water w-full transition-all duration-500 relative flex items-center justify-center" style="height: 60%;">
+                            <span id="label-a" class="text-xs font-bold text-slate-900 bg-white/80 px-2 py-0.5 rounded shadow-sm truncate max-w-[90%]">물 (100g)</span>
+                            <div id="bubbles-a" class="hidden">
+                                <div class="bubble left-4 bottom-2 w-2 h-2"></div>
+                                <div class="bubble left-12 bottom-1 w-3 h-3"></div>
+                                <div class="bubble right-6 bottom-3 w-2 h-2"></div>
+                            </div>
+                        </div>
+
+                        <!-- Sensor Probe A -->
+                        <div id="sensor-a" class="absolute w-1.5 bg-slate-400 rounded-b flex flex-col items-center transition-all duration-300" style="top: -15px; height: 160px; left: calc(50% - 3px);">
+                            <div class="w-3 h-3 bg-red-500 rounded-full -mt-1 shadow"></div>
+                            <div class="w-2.5 h-4 bg-amber-400 rounded-b mt-auto border border-amber-600"></div>
+                        </div>
+                    </div>
+
+                    <!-- Electric Heater A -->
+                    <div class="w-40 sm:w-48 bg-slate-700 h-6 rounded-t-md border-t-2 border-slate-500 flex justify-center items-center relative">
+                        <div id="heater-a-element" class="w-24 h-2 bg-slate-500 rounded transition-colors"></div>
+                        <span id="heater-a-text" class="text-[10px] text-slate-300 absolute -bottom-4">가열원 (200W)</span>
+                    </div>
+                </div>
+
+                <!-- Beaker B -->
+                <div class="flex flex-col items-center relative w-36 sm:w-44">
+                    <div class="bg-slate-800/95 text-amber-400 font-mono text-center border-2 border-slate-600 rounded-lg px-2 py-1 mb-2 shadow-lg w-32">
+                        <div id="substance-b-display-title" class="text-[10px] text-slate-300 truncate font-semibold">식용유 온도</div>
+                        <div class="text-base font-extrabold"><span id="temp-b-display">20.0</span> ℃</div>
+                    </div>
+
+                    <!-- Beaker Glass Container -->
+                    <div class="relative w-full h-44 sm:h-52 border-x-4 border-b-4 border-slate-300/60 rounded-b-xl bg-slate-800/20 overflow-hidden flex flex-col justify-end">
+                        <div id="liquid-b-fill" class="liquid-oil w-full transition-all duration-500 relative flex items-center justify-center" style="height: 60%;">
+                            <span id="label-b" class="text-xs font-bold text-slate-900 bg-white/80 px-2 py-0.5 rounded shadow-sm truncate max-w-[90%]">식용유 (100g)</span>
+                            <div id="bubbles-b" class="hidden">
+                                <div class="bubble left-6 bottom-2 w-2 h-2"></div>
+                                <div class="bubble left-16 bottom-1 w-2.5 h-2.5"></div>
+                                <div class="bubble right-8 bottom-3 w-1.5 h-1.5"></div>
+                            </div>
+                        </div>
+
+                        <!-- Sensor Probe B -->
+                        <div id="sensor-b" class="absolute w-1.5 bg-slate-400 rounded-b flex flex-col items-center transition-all duration-300" style="top: -15px; height: 160px; left: calc(50% - 3px);">
+                            <div class="w-3 h-3 bg-red-500 rounded-full -mt-1 shadow"></div>
+                            <div class="w-2.5 h-4 bg-amber-400 rounded-b mt-auto border border-amber-600"></div>
+                        </div>
+                    </div>
+
+                    <!-- Electric Heater B -->
+                    <div class="w-40 sm:w-48 bg-slate-700 h-6 rounded-t-md border-t-2 border-slate-500 flex justify-center items-center relative">
+                        <div id="heater-b-element" class="w-24 h-2 bg-slate-500 rounded transition-colors"></div>
+                        <span id="heater-b-text" class="text-[10px] text-slate-300 absolute -bottom-4">가열원 (200W)</span>
+                    </div>
+                </div>
+
+                <!-- Lab Table Surface -->
+                <div class="absolute bottom-0 w-full h-2 bg-amber-900 border-t border-amber-700"></div>
+            </div>
+
+            <!-- Play Controls -->
+            <div class="p-4 bg-slate-800 border-t border-slate-700 flex flex-wrap justify-between items-center gap-3">
+                <div class="flex gap-2">
+                    <button id="btn-start" onclick="startExperiment()" disabled class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-600 disabled:cursor-not-allowed text-white font-bold rounded-lg shadow transition flex items-center gap-2 text-sm">
+                        <i class="fa-solid fa-play"></i> 가열 시작
+                    </button>
+                    <button id="btn-pause" onclick="pauseExperiment()" disabled class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 disabled:bg-slate-600 disabled:cursor-not-allowed text-white font-bold rounded-lg shadow transition flex items-center gap-2 text-sm">
+                        <i class="fa-solid fa-pause"></i> 일시정지
+                    </button>
+                    <button onclick="resetAll()" class="px-4 py-2.5 bg-slate-600 hover:bg-slate-700 text-white font-bold rounded-lg shadow transition flex items-center gap-2 text-sm">
+                        <i class="fa-solid fa-rotate-right"></i> 전체 초기화
+                    </button>
+                </div>
+                <div class="text-xs text-slate-400">
+                    * 물질 고유의 비열 특성이 적용되어 실시간 계산됩니다.
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden flex flex-col">
+            <div class="p-3.5 bg-slate-100 border-b border-slate-200 flex justify-between items-center flex-wrap gap-2">
+                <h2 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-table text-indigo-600"></i> 1분 단위 측정 데이터 표
+                </h2>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button onclick="downloadCSV()" class="text-xs bg-white border border-slate-300 hover:bg-slate-50 px-3 py-1.5 rounded text-slate-700 font-semibold shadow-sm flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-csv text-emerald-600"></i> CSV 저장
+                    </button>
+                    <button onclick="exportToPDF()" class="text-xs bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded font-semibold shadow-sm flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-file-pdf"></i> PDF 보고서 다운로드
+                    </button>
+                    <button onclick="openTeacherPasswordModal()" class="text-xs bg-indigo-800 hover:bg-indigo-900 text-amber-300 px-3 py-1.5 rounded font-semibold shadow-sm flex items-center gap-1.5 transition border border-indigo-700">
+                        <i class="fa-solid fa-lock"></i> 교사용 그래프 보기
+                    </button>
+                </div>
+            </div>
+
+            <!-- Scrollable Transposed Data Table -->
+            <div id="pdf-report-area" class="p-4 overflow-x-auto bg-white">
+                <table class="w-full text-xs sm:text-sm text-center border-collapse min-w-[700px]">
+                    <thead>
+                        <tr id="table-header-row" class="bg-indigo-900 text-white font-bold">
+                            <!-- Column 1: Material Title header -->
+                            <th class="p-2.5 border border-indigo-800 min-w-[170px] bg-indigo-950 text-left px-3">구분 / 측정 시간</th>
+                            <th class="p-2.5 border border-indigo-800 min-w-[65px]">0분</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body-rows" class="divide-y divide-slate-200 font-mono">
+                        <!-- Transposed Rows dynamic insert -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="p-3 bg-slate-50 border-t border-slate-200 text-xs text-slate-600">
+                <i class="fa-solid fa-lightbulb text-amber-500 me-1"></i>
+                <strong>관찰 포인트:</strong> 동일한 시간 동안 열을 가할 때, 각 물질의 <strong>온도(℃)</strong>가 어떻게 달라지는지 비교해 보세요!
+            </div>
+        </div>
+
+        <!-- Middle School Educational Insight Block -->
+        <div class="bg-gradient-to-r from-indigo-900 via-slate-900 to-indigo-950 text-white rounded-xl shadow-md p-4 sm:p-5">
+            <h3 class="text-sm sm:text-base font-bold text-amber-300 flex items-center gap-2 mb-2">
+                <i class="fa-solid fa-graduation-cap"></i> 중학교 1학년 과학 개념 핵심 정리
+            </h3>
+            <ul class="text-xs sm:text-sm space-y-2 text-slate-200 leading-relaxed">
+                <li class="flex items-start gap-2">
+                    <span class="text-amber-400 font-bold">•</span>
+                    <span><strong>비열:</strong> 어떤 물질 1g의 온도를 1℃ 높이는 데 필요한 열량입니다.</span>
+                </li>
+                <li class="flex items-start gap-2">
+                    <span class="text-amber-400 font-bold">•</span>
+                    <span><strong>온도 변화량의 차이:</strong> 같은 질량의 물질에 같은 열을 가하더라도, <strong>비열이 작은 물질일수록 온도 변화량이 더 큽니다(온도가 빠르게 상승함).</strong></span>
+                </li>
+                <li class="flex items-start gap-2">
+                    <span class="text-amber-400 font-bold">•</span>
+                    <span><strong>물과 식용유 비교:</strong> 물은 비열이 매우 큰 편이어서 가열해도 온도가 천천히 오르는 반면, 식용유는 비열이 물의 절반 수준이라 온도가 훨씬 빠르게 올라갑니다.</span>
+                </li>
+            </ul>
+        </div>
+
+    </main>
+
+    <!-- Mandatory Safety Gate Modal -->
+    <div id="safety-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200">
+            <div class="flex justify-between items-center mb-4 border-b pb-3">
+                <h3 class="text-lg font-bold text-red-600 flex items-center gap-2">
+                    <i class="fa-solid fa-shield-halved text-xl"></i> 실험실 필수 안전 수칙
+                </h3>
+            </div>
+            <div class="space-y-3 text-xs sm:text-sm text-slate-700 max-h-[60vh] overflow-y-auto pr-1">
+                <div class="flex items-start gap-2.5 bg-red-50 p-3 rounded-lg border border-red-100">
+                    <i class="fa-solid fa-fire-burner text-red-500 mt-0.5 text-base"></i>
+                    <div>
+                        <strong class="text-red-900 block mb-0.5">1. 화상 및 가열원 주의</strong>
+                        <span>가열기와 비커는 가열 중 매우 뜨거워지므로 직접 손대지 않도록 주의합니다.</span>
+                    </div>
+                </div>
+                <div class="flex items-start gap-2.5 bg-amber-50 p-3 rounded-lg border border-amber-100">
+                    <i class="fa-solid fa-glasses text-amber-600 mt-0.5 text-base"></i>
+                    <div>
+                        <strong class="text-amber-900 block mb-0.5">2. 보안경 및 실험복 착용</strong>
+                        <span>액체가 튀거나 열에 의해 안전사고가 나지 않도록 protective gear를 확인합니다.</span>
+                    </div>
+                </div>
+                <div class="flex items-start gap-2.5 bg-slate-100 p-3 rounded-lg border border-slate-200">
+                    <i class="fa-solid fa-plug text-slate-600 mt-0.5 text-base"></i>
+                    <div>
+                        <strong class="text-slate-900 block mb-0.5">3. 전기 장치 취급</strong>
+                        <span>젖은 손으로 전기 가열기 플러그를 만지지 않습니다.</span>
+                    </div>
+                </div>
+                <div class="flex items-start gap-2.5 bg-blue-50 p-3 rounded-lg border border-blue-100">
+                    <i class="fa-solid fa-triangle-exclamation text-blue-600 mt-0.5 text-base"></i>
+                    <div>
+                        <strong class="text-blue-900 block mb-0.5">4. 인화성 물질 화재 예방</strong>
+                        <span>식용유나 에탄올은 직접 불꽃이 닿지 않게 주의하며, 가열 중 자리를 비우지 않습니다.</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-6 flex flex-col gap-2">
+                <button onclick="confirmSafetyRules()" class="w-full py-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl shadow-lg transition text-sm flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-check-double"></i> 안전 수칙을 모두 숙지하였으며 준수하겠습니다
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Experimental Precautions Modal -->
+    <div id="precaution-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+            <div class="flex justify-between items-center mb-4 border-b pb-3">
+                <h3 class="text-lg font-bold text-indigo-600 flex items-center gap-2">
+                    <i class="fa-solid fa-clipboard-check"></i> 실험 시 지켜야 할 사항
+                </h3>
+                <button onclick="toggleModal('precaution-modal')" class="text-slate-400 hover:text-slate-600">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            <ul class="space-y-3 text-xs sm:text-sm text-slate-700">
+                <li class="flex items-start gap-2 bg-indigo-50 p-2.5 rounded-lg border border-indigo-100">
+                    <i class="fa-solid fa-bullseye text-indigo-600 mt-0.5"></i>
+                    <span><strong>온도 센서 위치:</strong> 센서 끝이 바닥에 닿지 않게 <strong>액체의 중간 깊이에 위치</strong>시킵니다.</span>
+                </li>
+                <li class="flex items-start gap-2 bg-emerald-50 p-2.5 rounded-lg border border-emerald-100">
+                    <i class="fa-solid fa-scale-balanced text-emerald-600 mt-0.5"></i>
+                    <span><strong>액체의 질량:</strong> 두 비커의 질량을 모두 100g으로 똑같이 맞춥니다.</span>
+                </li>
+                <li class="flex items-start gap-2 bg-amber-50 p-2.5 rounded-lg border border-amber-100">
+                    <i class="fa-solid fa-temperature-arrow-up text-amber-600 mt-0.5"></i>
+                    <span><strong>처음 온도:</strong> 두 물질의 시작 온도를 20.0℃로 같게 시작합니다.</span>
+                </li>
+            </ul>
+            <button onclick="toggleModal('precaution-modal')" class="mt-6 w-full py-2.5 bg-indigo-600 text-white font-bold rounded-xl hover:bg-indigo-700 transition text-sm">
+                확인했습니다
+            </button>
+        </div>
+    </div>
+
+    <div id="teacher-pass-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200">
+            <div class="flex justify-between items-center mb-3 border-b pb-2">
+                <h3 class="text-base font-bold text-indigo-900 flex items-center gap-2">
+                    <i class="fa-solid fa-lock text-amber-500"></i> 교사 전용 인증
+                </h3>
+                <button onclick="toggleModal('teacher-pass-modal')" class="text-slate-400 hover:text-slate-600">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-600 mb-4">실험 결과 그래프를 확인하려면 교사용 비밀번호를 입력하세요.</p>
+            
+            <div class="space-y-3">
+                <input type="password" id="teacher-password-input" placeholder="비밀번호 입력" 
+                       class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono"
+                       onkeyup="if(event.key==='Enter') verifyTeacherPassword()">
+                <div id="pass-error-msg" class="text-xs text-red-600 hidden font-bold flex items-center gap-1">
+                    <i class="fa-solid fa-circle-exclamation"></i> 비밀번호가 올바르지 않습니다.
+                </div>
+                <button onclick="verifyTeacherPassword()" class="w-full py-2.5 bg-indigo-700 hover:bg-indigo-800 text-white font-bold rounded-lg text-xs shadow transition">
+                    확인
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="teacher-graph-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 flex flex-col gap-4">
+            <div class="flex justify-between items-center border-b pb-3">
+                <h3 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-chart-line text-indigo-600"></i> 교사용 시간-온도 측정 결과 그래프
+                </h3>
+                <button onclick="toggleModal('teacher-graph-modal')" class="text-slate-400 hover:text-slate-600">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            
+            <div class="relative h-72 sm:h-80 w-full bg-slate-50 rounded-xl p-2 border border-slate-200">
+                <canvas id="teacher-chart-canvas"></canvas>
+            </div>
+
+            <div class="text-xs text-slate-500 bg-amber-50 border border-amber-200 p-2.5 rounded-lg flex items-center justify-between">
+                <span><i class="fa-solid fa-circle-info text-amber-600 me-1"></i> 기울기가 가파를수록 비열이 작은 물질입니다.</span>
+                <button onclick="toggleModal('teacher-graph-modal')" class="px-3 py-1 bg-slate-700 text-white rounded hover:bg-slate-800 font-bold">닫기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast Popup -->
+    <div id="toast-message" class="fixed bottom-6 right-6 bg-slate-800 text-white text-xs sm:text-sm px-4 py-3 rounded-xl shadow-2xl border border-slate-700 flex items-center gap-2 transform translate-y-20 opacity-0 transition-all duration-300 z-50">
+        <i class="fa-solid fa-circle-info text-amber-400 text-base" id="toast-icon"></i>
+        <span id="toast-text">안내 메시지입니다.</span>
+    </div>
+
+    <footer class="bg-slate-100 border-t border-slate-200 py-3 text-center text-xs text-slate-500">
+        중학교 1학년 과학 - 열과 우리 생활 | 비열 비교 시뮬레이션
+    </footer>
+
+    <script>
+        // Physical Constants (Specific Heat C_p in J/g·℃)
+        const SUBSTANCES = {
+            water: { name: '물', cp: 4.18, colorClass: 'liquid-water' },
+            milk: { name: '우유', cp: 3.93, colorClass: 'liquid-milk' },
+            ethanol: { name: '에탄올', cp: 2.44, colorClass: 'liquid-ethanol' },
+            glycerin: { name: '글리세린', cp: 2.43, colorClass: 'liquid-glycerin' },
+            oil: { name: '식용유', cp: 2.00, colorClass: 'liquid-oil' },
+            sand: { name: '마른 모래', cp: 0.80, colorClass: 'liquid-sand' }
+        };
+
+        // Application State
+        let currentTabMode = 'basic'; // 'basic' (Water vs Oil) or 'inquiry' (Autonomous)
+        let safetyConfirmed = false;
+        let setupCompleted = false;
+        let isRunning = false;
+        let simSpeed = 1;
+        let timeInSeconds = 0;
+        let timerInterval = null;
+        let teacherChartInstance = null;
+
+        let selectedSubstanceKeyA = 'water';
+        let selectedSubstanceKeyB = 'oil';
+        let heaterPowerWatt = 200; // default 200W
+
+        const initialTemp = 20.0;
+        let tempA = 20.0;
+        let tempB = 20.0;
+        let lastLoggedMinute = 0;
+
+        // Data Storage Array: [{ minute: 0, tempA: 20, tempB: 20 }, ...]
+        let loggedData = [{ minute: 0, tempA: 20.0, tempB: 20.0 }];
+
+        // Tab Switcher Handler
+        function switchTab(mode) {
+            if (isRunning) {
+                showToast("실험 가열이 진행 중입니다. 일시정지 또는 초기화 후 탭을 변경하세요.", "warning");
+                return;
+            }
+            currentTabMode = mode;
+
+            const tabBasic = document.getElementById('tab-basic');
+            const tabInquiry = document.getElementById('tab-inquiry');
+
+            const containerSelectA = document.getElementById('container-select-a');
+            const containerSelectB = document.getElementById('container-select-b');
+            const selectA = document.getElementById('select-liquid-a');
+            const selectB = document.getElementById('select-liquid-b');
+            const desc = document.getElementById('substance-step-desc');
+
+            if (mode === 'basic') {
+                tabBasic.className = "py-2.5 px-5 font-bold text-xs sm:text-sm border-b-4 border-amber-400 text-amber-300 flex items-center gap-2 transition";
+                tabInquiry.className = "py-2.5 px-5 font-semibold text-xs sm:text-sm border-b-4 border-transparent text-indigo-200 hover:text-white flex items-center gap-2 transition";
+
+                // Fix to Water and Oil
+                containerSelectA.classList.add('opacity-60');
+                containerSelectB.classList.add('opacity-60');
+                selectA.disabled = true;
+                selectB.disabled = true;
+                selectA.value = 'water';
+                selectB.value = 'oil';
+                desc.innerText = "";
+
+                changeSubstance('A', 'water');
+                changeSubstance('B', 'oil');
+            } else {
+                tabInquiry.className = "py-2.5 px-5 font-bold text-xs sm:text-sm border-b-4 border-amber-400 text-amber-300 flex items-center gap-2 transition";
+                tabBasic.className = "py-2.5 px-5 font-semibold text-xs sm:text-sm border-b-4 border-transparent text-indigo-200 hover:text-white flex items-center gap-2 transition";
+
+                // Enable selections
+                containerSelectA.classList.remove('opacity-60');
+                containerSelectB.classList.remove('opacity-60');
+                selectA.disabled = false;
+                selectB.disabled = false;
+                desc.innerText = " 및 비교 물질";
+            }
+
+            resetAll();
+        }
+
+        // Modal Handler
+        function toggleModal(id) {
+            document.getElementById(id).classList.toggle('hidden');
+        }
+
+        function openSafetyModal() {
+            document.getElementById('safety-modal').classList.remove('hidden');
+        }
+
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast-message');
+            const toastText = document.getElementById('toast-text');
+            const toastIcon = document.getElementById('toast-icon');
+
+            toastText.innerText = message;
+            if (type === 'warning') {
+                toastIcon.className = 'fa-solid fa-triangle-exclamation text-red-400 text-base';
+            } else if (type === 'success') {
+                toastIcon.className = 'fa-solid fa-circle-check text-emerald-400 text-base';
+            } else {
+                toastIcon.className = 'fa-solid fa-circle-info text-amber-400 text-base';
+            }
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // Step 1 Safety Confirmation
+        function confirmSafetyRules() {
+            safetyConfirmed = true;
+            toggleModal('safety-modal');
+
+            document.getElementById('safety-status-badge').className = "text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-300";
+            document.getElementById('safety-status-badge').innerHTML = `<i class="fa-solid fa-shield-check"></i> 안전수칙 확인 완료`;
+
+            document.getElementById('btn-safety-header').className = "px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm rounded-lg transition flex items-center gap-1.5";
+            document.getElementById('btn-safety-header').innerHTML = `<i class="fa-solid fa-shield-check"></i> 안전수칙 확인됨`;
+
+            // Step 2 panel unlock
+            document.getElementById('step-panel-1').classList.add('hidden');
+            document.getElementById('step-panel-2').classList.remove('hidden');
+            document.getElementById('step-panel-2').classList.add('flex');
+
+            document.getElementById('step-badge-num').innerText = "2";
+            document.getElementById('step-badge-text').innerText = "2단계: 가열원 세기 및 조건 설정";
+
+            showToast("실험실 안전 수칙 확인이 완료되었습니다. 조건 선택 후 진행하세요.", "success");
+        }
+
+        function changeSubstance(beaker, value) {
+            if (beaker === 'A') {
+                selectedSubstanceKeyA = value;
+                const sub = SUBSTANCES[value];
+                document.getElementById('liquid-a-fill').className = `${sub.colorClass} w-full transition-all duration-500 relative flex items-center justify-center`;
+                document.getElementById('label-a').innerText = `${sub.name} (100g)`;
+                document.getElementById('substance-a-display-title').innerText = `${sub.name} 온도`;
+            } else {
+                selectedSubstanceKeyB = value;
+                const sub = SUBSTANCES[value];
+                document.getElementById('liquid-b-fill').className = `${sub.colorClass} w-full transition-all duration-500 relative flex items-center justify-center`;
+                document.getElementById('label-b').innerText = `${sub.name} (100g)`;
+                document.getElementById('substance-b-display-title').innerText = `${sub.name} 온도`;
+            }
+            renderTransposedTable();
+        }
+
+        function changeHeaterPower(val) {
+            heaterPowerWatt = parseInt(val);
+            document.getElementById('heater-a-text').innerText = `가열원 (${val}W)`;
+            document.getElementById('heater-b-text').innerText = `가열원 (${val}W)`;
+        }
+
+        function completeStep2() {
+            document.getElementById('step-panel-2').classList.add('hidden');
+            document.getElementById('step-panel-2').classList.remove('flex');
+            document.getElementById('step-panel-3').classList.remove('hidden');
+            document.getElementById('step-panel-3').classList.add('flex');
+
+            document.getElementById('step-badge-num').innerText = "3";
+            document.getElementById('step-badge-text').innerText = "3단계: 온도 센서 깊이 조정";
+
+            showToast("온도 센서의 위치를 슬라이더로 조절해 맞춰주세요.", "info");
+        }
+
+        function updateSensorDepth(val) {
+            const sensorA = document.getElementById('sensor-a');
+            const sensorB = document.getElementById('sensor-b');
+            const depthText = document.getElementById('sensor-depth-val-text');
+
+            // val: 0 = 수면 상단, 50 = 중간(적정), 100 = 비커 유리 바닥면 접촉
+            const topPx = -75 + (val * 1.18);
+            sensorA.style.top = `${topPx}px`;
+            sensorB.style.top = `${topPx}px`;
+
+            if (val > 80) {
+                depthText.innerText = "바닥(주의)";
+                depthText.className = "text-xs font-mono font-bold text-red-600 w-16";
+            } else if (val < 20) {
+                depthText.innerText = "상단(주의)";
+                depthText.className = "text-xs font-mono font-bold text-amber-600 w-16";
+            } else {
+                depthText.innerText = "중간(적정)";
+                depthText.className = "text-xs font-mono font-bold text-emerald-600 w-16";
+            }
+        }
+
+        function completeStep3() {
+            const val = parseInt(document.getElementById('sensor-depth-slider').value);
+            if (val > 80) {
+                showToast("주의! 센서 끝이 비커 바닥에 너무 가까우면 용기 자체의 열이 측정되어 오차가 납니다. 중간 깊이로 조절하세요.", "warning");
+                return;
+            } else if (val < 25) {
+                showToast("주의! 센서 끝이 액체 수면 위에 있으면 기온이 측정됩니다. 액체 속으로 깊게 넣어주세요.", "warning");
+                return;
+            }
+
+            setupCompleted = true;
+
+            document.getElementById('step-panel-3').classList.add('hidden');
+            document.getElementById('step-panel-3').classList.remove('flex');
+            document.getElementById('step-panel-ready').classList.remove('hidden');
+            document.getElementById('step-panel-ready').classList.add('flex');
+
+            document.getElementById('step-badge-num').innerHTML = `<i class="fa-solid fa-check"></i>`;
+            document.getElementById('step-badge-num').className = "bg-emerald-600 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs";
+            document.getElementById('step-badge-text').innerText = "장비 세팅 완료";
+
+            document.getElementById('setup-status-badge').innerText = "세팅 완료";
+            document.getElementById('setup-status-badge').className = "text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300";
+
+            document.getElementById('btn-start').disabled = false;
+            showToast("모든 장비 세팅이 올바르게 완료되었습니다! '가열 시작' 버튼을 눌러주세요.", "success");
+        }
+
+        function setSpeed(speed) {
+            simSpeed = speed;
+            [1, 2, 5].forEach(s => {
+                const btn = document.getElementById(`speed-${s}`);
+                if (s === speed) {
+                    btn.className = "px-2 py-0.5 rounded font-bold text-amber-400 bg-slate-700";
+                } else {
+                    btn.className = "px-2 py-0.5 rounded font-bold text-slate-400 hover:text-white";
+                }
+            });
+        }
+
+        function startExperiment() {
+            if (!safetyConfirmed || !setupCompleted || isRunning) return;
+            isRunning = true;
+
+            document.getElementById('btn-start').disabled = true;
+            document.getElementById('btn-pause').disabled = false;
+
+            document.getElementById('heater-a-element').classList.add('bg-red-500', 'heater-glowing');
+            document.getElementById('heater-b-element').classList.add('bg-red-500', 'heater-glowing');
+            document.getElementById('bubbles-a').classList.remove('hidden');
+            document.getElementById('bubbles-b').classList.remove('hidden');
+
+            timerInterval = setInterval(updateSimulation, 100);
+        }
+
+        function pauseExperiment() {
+            if (!isRunning) return;
+            isRunning = false;
+
+            clearInterval(timerInterval);
+
+            document.getElementById('btn-start').disabled = false;
+            document.getElementById('btn-pause').disabled = true;
+
+            document.getElementById('heater-a-element').classList.remove('bg-red-500', 'heater-glowing');
+            document.getElementById('heater-b-element').classList.remove('bg-red-500', 'heater-glowing');
+            document.getElementById('bubbles-a').classList.add('hidden');
+            document.getElementById('bubbles-b').classList.add('hidden');
+        }
+
+        function resetAll() {
+            pauseExperiment();
+            resetSetup();
+        }
+
+        function resetSetup() {
+            timeInSeconds = 0;
+            tempA = initialTemp;
+            tempB = initialTemp;
+            lastLoggedMinute = 0;
+
+            loggedData = [{ minute: 0, tempA: initialTemp, tempB: initialTemp }];
+
+            document.getElementById('temp-a-display').innerText = "20.0";
+            document.getElementById('temp-b-display').innerText = "20.0";
+            document.getElementById('timer-display').innerText = "00:00";
+
+            setupCompleted = false;
+            document.getElementById('btn-start').disabled = true;
+            document.getElementById('btn-pause').disabled = true;
+
+            document.getElementById('setup-status-badge').innerText = "세팅 미완료";
+            document.getElementById('setup-status-badge').className = "text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-200 text-slate-700";
+
+            if (safetyConfirmed) {
+                document.getElementById('step-panel-ready').classList.add('hidden');
+                document.getElementById('step-panel-ready').classList.remove('flex');
+                document.getElementById('step-panel-3').classList.add('hidden');
+                document.getElementById('step-panel-2').classList.remove('hidden');
+                document.getElementById('step-panel-2').classList.add('flex');
+
+                document.getElementById('step-badge-num').innerText = "2";
+                document.getElementById('step-badge-num').className = "bg-indigo-600 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs";
+                document.getElementById('step-badge-text').innerText = "2단계: 가열원 세기 및 조건 설정";
+            }
+
+            renderTransposedTable();
+            showToast("실험 타이머 및 세팅이 초기화되었습니다.");
+        }
+
+        function updateSimulation() {
+            const dtSec = 0.1 * simSpeed * 6; // 1s real = 6s sim
+            timeInSeconds += dtSec;
+
+            // Physical Calculation: dT = Power / (m * c_p)
+            const cpA = SUBSTANCES[selectedSubstanceKeyA].cp;
+            const cpB = SUBSTANCES[selectedSubstanceKeyB].cp;
+
+            const powerFactor = (heaterPowerWatt / 200) * 1.5;
+
+            const rateA = (powerFactor / cpA) / 60; // deg C/sec
+            const rateB = (powerFactor / cpB) / 60; // deg C/sec
+
+            tempA = initialTemp + (rateA * timeInSeconds);
+            tempB = initialTemp + (rateB * timeInSeconds);
+
+            document.getElementById('temp-a-display').innerText = tempA.toFixed(1);
+            document.getElementById('temp-b-display').innerText = tempB.toFixed(1);
+
+            // Timer string
+            const totalMinutes = Math.floor(timeInSeconds / 60);
+            const displaySecs = Math.floor(timeInSeconds % 60);
+            document.getElementById('timer-display').innerText = 
+                `${String(totalMinutes).padStart(2, '0')}:${String(displaySecs).padStart(2, '0')}`;
+
+            // Check for 1-minute interval logging into table
+            if (totalMinutes > lastLoggedMinute) {
+                lastLoggedMinute = totalMinutes;
+                loggedData.push({
+                    minute: totalMinutes,
+                    tempA: parseFloat(tempA.toFixed(1)),
+                    tempB: parseFloat(tempB.toFixed(1))
+                });
+                renderTransposedTable();
+            }
+
+            if (totalMinutes >= 10) {
+                pauseExperiment();
+                showToast("10분 간의 측정이 완료되었습니다! 표의 데이터 변화량을 분석해 보세요.", "success");
+            }
+        }
+
+        // Transposed Data Table Rendering Engine
+        function renderTransposedTable() {
+            const headerRow = document.getElementById('table-header-row');
+            const bodyRows = document.getElementById('table-body-rows');
+
+            const subA = SUBSTANCES[selectedSubstanceKeyA];
+            const subB = SUBSTANCES[selectedSubstanceKeyB];
+
+            // 1. Build Header Row (1st Row: 구분 / 측정 시간 | 0분 | 1분 | 2분 ...)
+            let headerHTML = `<th class="p-2.5 border border-indigo-800 min-w-[170px] bg-indigo-950 text-left px-3">구분 / 측정 시간</th>`;
+            loggedData.forEach(d => {
+                headerHTML += `<th class="p-2.5 border border-indigo-800 min-w-[65px]">${d.minute}분</th>`;
+            });
+            headerRow.innerHTML = headerHTML;
+
+            // 2. Transposed Rows (Only Substance Temperatures, Change rows removed as requested)
+            let bodyHTML = '';
+
+            // Row 1: Substance A Temperature
+            bodyHTML += `<tr class="hover:bg-slate-50 border-b border-slate-200">`;
+            bodyHTML += `<td class="p-2 border-r border-slate-300 font-bold bg-slate-100 text-cyan-900 text-left px-3"><i class="fa-solid fa-droplet text-cyan-600 me-1"></i> ${subA.name} 온도(℃)</td>`;
+            loggedData.forEach(d => {
+                bodyHTML += `<td class="p-2 border-r border-slate-200 text-cyan-700 font-bold">${d.tempA.toFixed(1)}</td>`;
+            });
+            bodyHTML += `</tr>`;
+
+            // Row 2: Substance B Temperature
+            bodyHTML += `<tr class="hover:bg-slate-50">`;
+            bodyHTML += `<td class="p-2 border-r border-slate-300 font-bold bg-slate-100 text-amber-900 text-left px-3"><i class="fa-solid fa-droplet text-amber-600 me-1"></i> ${subB.name} 온도(℃)</td>`;
+            loggedData.forEach(d => {
+                bodyHTML += `<td class="p-2 border-r border-slate-200 text-amber-700 font-bold">${d.tempB.toFixed(1)}</td>`;
+            });
+            bodyHTML += `</tr>`;
+
+            bodyRows.innerHTML = bodyHTML;
+        }
+
+        function openTeacherPasswordModal() {
+            document.getElementById('teacher-password-input').value = '';
+            document.getElementById('pass-error-msg').classList.add('hidden');
+            document.getElementById('teacher-pass-modal').classList.remove('hidden');
+        }
+
+        function verifyTeacherPassword() {
+            const inputPass = document.getElementById('teacher-password-input').value.trim();
+            if (inputPass === '0607') {
+                toggleModal('teacher-pass-modal');
+                renderTeacherChart();
+                document.getElementById('teacher-graph-modal').classList.remove('hidden');
+            } else {
+                document.getElementById('pass-error-msg').classList.remove('hidden');
+            }
+        }
+
+        function renderTeacherChart() {
+            const ctx = document.getElementById('teacher-chart-canvas').getContext('2d');
+            const subA = SUBSTANCES[selectedSubstanceKeyA];
+            const subB = SUBSTANCES[selectedSubstanceKeyB];
+
+            const labels = loggedData.map(d => `${d.minute}분`);
+            const dataA = loggedData.map(d => d.tempA);
+            const dataB = loggedData.map(d => d.tempB);
+
+            if (teacherChartInstance) {
+                teacherChartInstance.destroy();
+            }
+
+            teacherChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: `${subA.name} 온도(℃)`,
+                            data: dataA,
+                            borderColor: '#0284c7',
+                            backgroundColor: 'rgba(2, 132, 199, 0.1)',
+                            borderWidth: 3,
+                            tension: 0.1,
+                            pointRadius: 4
+                        },
+                        {
+                            label: `${subB.name} 온도(℃)`,
+                            data: dataB,
+                            borderColor: '#d97706',
+                            backgroundColor: 'rgba(217, 119, 6, 0.1)',
+                            borderWidth: 3,
+                            tension: 0.1,
+                            pointRadius: 4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            title: { display: true, text: '측정 시간 (분)', font: { weight: 'bold' } }
+                        },
+                        y: {
+                            title: { display: true, text: '온도 (℃)', font: { weight: 'bold' } },
+                            suggestedMin: 20
+                        }
+                    },
+                    plugins: {
+                        legend: { position: 'top' }
+                    }
+                }
+            });
+        }
+
+        function exportToPDF() {
+            const subA = SUBSTANCES[selectedSubstanceKeyA].name;
+            const subB = SUBSTANCES[selectedSubstanceKeyB].name;
+
+            const element = document.createElement('div');
+            element.style.padding = '20px';
+            element.style.fontFamily = 'Noto Sans KR, sans-serif';
+            
+            element.innerHTML = `
+                <div style="text-align: center; margin-bottom: 20px; border-bottom: 2px solid #3730a3; padding-bottom: 10px;">
+                    <h1 style="font-size: 20px; font-weight: bold; color: #3730a3; margin: 0;">비열 비교 가상 실험 결과 보고서</h1>
+                    <p style="font-size: 11px; color: #64748b; margin-top: 5px;">중학교 1학년 과학 - 열과 우리 생활 | 비교 대상: ${subA} vs ${subB}</p>
+                </div>
+                <div style="margin-bottom: 15px; background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 12px;">
+                    <p><strong>가열원 세기:</strong> ${heaterPowerWatt}W | <strong>시작 온도:</strong> 20.0 ℃ | <strong>액체 질량:</strong> 100g (동일)</p>
+                </div>
+                <h3 style="font-size: 14px; font-weight: bold; margin-bottom: 10px;">[ 1분 단위 측정 데이터 ]</h3>
+                ${document.getElementById('pdf-report-area').innerHTML}
+                <div style="margin-top: 25px; padding: 12px; background: #eef2ff; border-radius: 8px; font-size: 11px; color: #1e1b4b;">
+                    <p style="font-weight: bold; margin-bottom: 4px;">탐구 결과 요약:</p>
+                    <p>같은 양의 열을 전달했을 때, 온도가 더 천천히 변하는 물질일수록 비열이 더 큽니다.</p>
+                </div>
+            `;
+
+            const opt = {
+                margin:       [10, 10, 10, 10],
+                filename:     `비열실험보고서_${subA}_${subB}.pdf`,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2 },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'landscape' }
+            };
+
+            html2pdf().set(opt).from(element).save();
+            showToast("실험 결과 보고서 PDF 파일이 생성되었습니다.", "success");
+        }
+
+        function downloadCSV() {
+            const subA = SUBSTANCES[selectedSubstanceKeyA].name;
+            const subB = SUBSTANCES[selectedSubstanceKeyB].name;
+
+            let csvContent = "data:text/csv;charset=utf-8,\uFEFF"; // UTF-8 BOM
+            
+            // Header Row
+            let timeHeader = "구분/측정시간";
+            loggedData.forEach(d => { timeHeader += `,${d.minute}분`; });
+            csvContent += timeHeader + "\n";
+
+            // Row A Temp
+            let rowATemp = `${subA} 온도(℃)`;
+            loggedData.forEach(d => { rowATemp += `,${d.tempA.toFixed(1)}`; });
+            csvContent += rowATemp + "\n";
+
+            // Row B Temp
+            let rowBTemp = `${subB} 온도(℃)`;
+            loggedData.forEach(d => { rowBTemp += `,${d.tempB.toFixed(1)}`; });
+            csvContent += rowBTemp + "\n";
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `비열비교실험_${subA}_${subB}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            showToast("실험 결과 표 데이터가 CSV 파일로 다운로드되었습니다.", "success");
+        }
+
+        // Initialize App
+        window.onload = function() {
+            switchTab('basic');
+            updateSensorDepth(50);
+            renderTransposedTable();
+        };
+    </script>
+</body>
+</html>
